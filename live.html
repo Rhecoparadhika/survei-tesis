@@ -32,7 +32,7 @@ canvas,video{width:100%;height:100%;object-fit:cover}figcaption,aside{position:a
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="module">
 const $=q=>document.querySelector(q), host=location.hash==='#studio', id=location.hash.slice(1), cv=$('canvas'), v=$('video'), ctx=cv.getContext('2d'), clients=new Map()
-let peer,stream,link,active=false,voice=host,talking=0,model,vectors,index=0,latest='',lastTime=0
+let timer,stream,peer,link,active=false,voice=host,talking=0,model,vectors,index=0,latest='',lastTime=0
 const products=[
  [
   "Daster Ayunda",
@@ -149,7 +149,7 @@ function present(){
 // Blender 4.3 normalized facial surface, 65 x 65 samples
 const depth=atob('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')
 const portrait=new Image()
-let start=0,nextBlink=2,blinkStart=-2,render
+let gpu=false,start=0,nextBlink=2,blinkStart=-2,render
 function setup(){
  const surface=document.createElement('canvas')
  surface.width=surface.height=720
@@ -220,6 +220,56 @@ function setup(){
  gl.uniform3f(face,m,o,b)
  gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0)
  ctx.drawImage(surface,0,0,640,640)
+ }
+}
+function software(){
+ const N=512,S=8,off=document.createElement('canvas')
+ off.width=off.height=N
+ const c=off.getContext('2d',{willReadFrequently:true})
+ const atlas=Array.from({length:4},(_,k)=>{
+ const r=portrait.width/2
+ c.drawImage(portrait,k%2*r,Math.floor(k/2)*r,r,r,0,0,N,N)
+ return c.getImageData(0,0,N,N).data
+ })
+ const img=c.createImageData(N,N),dst=img.data,xmap=new Float32Array(4225),ymap=xmap.slice()
+ const clamp=a=>Math.max(0,Math.min(1,a)),sin=Math.sin
+ const vertices=Array.from(depth,(ch,i)=>{
+ const x=i%65/64-.5,y=Math.floor(i/65)/64,h=clamp((.74-y)*5)
+ return {x,y,z:ch.charCodeAt(0)/900,h,w:h*clamp((.49-Math.abs(x))*4),jaw:Math.exp(-((x-.03)**2*75+(y-.61)**2*230))}
+ })
+ const mouth=new Float32Array(N*N),eye=mouth.slice()
+ for(let k=0;k<N*N;k++){
+ const x=k%N/N-.53,y=Math.floor(k/N)/N
+ mouth[k]=clamp((.014-x*x-1.4*(y-.54)**2)*145)
+ eye[k]=clamp((.029-x*x-4*(y-.35)**2)*80)
+ }
+ return (t,m,o,b)=>{
+ const yaw=.11*sin(t*.82)+.048*sin(1.93*t),pitch=.05*sin(t*1.6)+.022*m*sin(t*5),roll=.045*sin(1.25*t)+.019*sin(.43*t)
+ const sway=.013*sin(t*.94),breath=.006*sin(t*1.62)
+ vertices.forEach(({x,y,z,w,h,jaw},i)=>{
+ xmap[i]=N*(.5+x*.94-w*(yaw*z-roll*(y-.56))-sway*(.65+.35*h))
+ ymap[i]=N*(.5+(y-.5)*.94+w*(pitch*z-roll*x)-breath*(1-.72*h)-.013*m*jaw)
+ })
+ const base=atlas[0],lip=atlas[o?3:1],blink=atlas[2]
+ for(let y=0;y<N;y++){
+ const row=(y>>3)*65,fy=(y%S)/S
+ for(let col=0;col<64;col++){
+ const i=row+col
+ let u=xmap[i]*(1-fy)+xmap[i+65]*fy,v=ymap[i]*(1-fy)+ymap[i+65]*fy
+ const du=(xmap[i+1]*(1-fy)+xmap[i+66]*fy-u)/S,dv=(ymap[i+1]*(1-fy)+ymap[i+66]*fy-v)/S
+ for(let j=0;j<S;j++,u+=du,v+=dv){
+ const a=u|0,d=v|0,k=d*N+a,p=k*4,r=(y*N+col*S+j)*4,fx=u-a,fv=v-d
+ const amount=mouth[k]*m+eye[k]*b,alt=eye[k]?blink:lip
+ for(let l=0;l<3;l++){
+ const q=p+l
+ const val=(base[q]*(1-fx)+base[q+4]*fx)*(1-fv)+(base[q+2048]*(1-fx)+base[q+2052]*fx)*fv
+ dst[r+l]=val+(alt[q]-val)*amount
+ }
+ dst[r+3]=255
+ }
+ }
+ }
+ c.putImageData(img,0,0);ctx.drawImage(off,0,0,640,640)
  }
 }
 function draw(){
@@ -845,7 +895,7 @@ async function loadAI(){
  const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2')
  model=await pipeline('feature-extraction','Xenova/paraphrase-multilingual-MiniLM-L12-v2',{dtype:'q8',device:'wasm'})
  vectors=(await model(facts.map(f=>f[0]),{pooling:'mean',normalize:true})).tolist()
- $('#info').textContent='Model multibahasa aktif • '+(render?'WebGL':'Mode ringan')
+ $('#info').textContent='Model multibahasa aktif • '+(gpu?'WebGL':'Mesh CPU')
  }catch{$('#info').textContent='Model gagal dimuat • mode kata kunci'}
 }
 async function answer(q,p){
@@ -869,7 +919,7 @@ async function run(){
 }
 function enable(){active=true;$('#badge').textContent='● LIVE';$('input').disabled=$('form button').disabled=false}
 function fail(msg){
- active=false;$('#badge').textContent='OFFLINE';$('#sub').textContent=msg;$('#retry').hidden=false
+ clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());active=false;$('#badge').textContent='OFFLINE';$('#sub').textContent=msg;$('#retry').hidden=false
  $('input').disabled=$('form button').disabled=true;window.speechSynthesis?.cancel();peer?.destroy();v.srcObject=null
 }
 $('#retry').onclick=()=>location.reload()
@@ -885,11 +935,12 @@ $('#next').onclick=async()=>{
  $('#intro').hidden=true;$('#room').hidden=false;$('#step').textContent='02 / 02'
  if(!host&&!/^[a-f0-9-]{36}$/i.test(id))return fail('Belum ada sesi. Gunakan tautan dari penyiar.')
  if(!window.Peer)return fail('Komponen video gagal dimuat.')
+ if(host)await portrait.decode()
  peer=new Peer()
  peer.on('error',e=>{if(!host||!active)fail('Siaran tidak tersedia. Periksa tautan dan koneksi Anda.')})
  peer.on('disconnected',()=>{if(!peer.destroyed)fail('Koneksi server terputus.')})
  if(host){
- $('#sound').textContent='Matikan suara';cv.hidden=false;await portrait.decode();try{render=setup()}catch{}draw();setInterval(draw,40);stream=cv.captureStream(25)
+ $('#sound').textContent='Matikan suara';cv.hidden=false;try{render=setup()}catch{}gpu=!!render;if(!gpu)render=software();draw();timer=setInterval(draw,gpu?40:50);stream=cv.captureStream(25)
  $('#stop').hidden=false;$('#stop').onclick=()=>fail('Siaran selesai.')
  peer.on('open',key=>{
  enable();const a=document.createElement('a');a.href=location.href.split('#')[0]+'#'+key;a.textContent=a.href;a.style.overflowWrap='anywhere'
