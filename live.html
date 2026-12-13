@@ -32,7 +32,7 @@ canvas,video{width:100%;height:100%;object-fit:cover}figcaption,aside{position:a
 const $=q=>document.querySelector(q), host=location.hash==='#studio', id=location.hash.slice(1), cv=$('canvas'), v=$('video'), ctx=cv.getContext('2d'), clients=new Map()
 let peer,stream,link,active=false,voice=host,talking=0,model,vectors,index=0,latest='',lastTime=0
 const facts=[
-['harga berapa biaya harganya brp','Harga Luma lima ratus adalah seratus dua puluh sembilan ribu rupiah.'],
+['harga biaya nominal','Harga Luma lima ratus adalah seratus dua puluh sembilan ribu rupiah.'],
 ['kapasitas ukuran muat isi liter ml volume','Kapasitasnya lima ratus mililiter, setara dua gelas kecil.'],
 ['bahan material terbuat besi stainless','Bagian dalamnya memakai baja tahan karat tipe tiga kosong empat.'],
 ['warna pilihan varian tersedia','Ada dua pilihan warna, hijau sage dan krem.'],
@@ -79,8 +79,9 @@ async function loadAI(){
  }catch{$('#info').textContent='Model gagal dimuat • mode kata kunci'}
 }
 async function answer(q){
- const words=q.toLowerCase().split(/[^a-z0-9]+/)
+ const words=q.toLowerCase().split(/[^a-z0-9]+/).map(x=>x.replace(/(nya|kah)$/,''))
  let i=facts.findIndex(f=>f[0].split(' ').some(k=>words.includes(k)))
+ if(i<0&&/^(berapa|brp)\??$/i.test(q.trim()))i=0
  if(i<0&&vectors)try{
  const vec=(await model(q,{pooling:'mean',normalize:true})).data
  const scores=vectors.map(row=>row.reduce((a,x,j)=>a+x*vec[j],0)),best=Math.max(...scores)
@@ -145,5 +146,6 @@ $('#next').onclick=()=>{
  setTimeout(()=>{if(!active&&!peer.destroyed)fail('Video belum tersambung. Coba jaringan lain.')},22000)
  }
 }
+addEventListener('hashchange',()=>location.reload())
 addEventListener('pagehide',()=>{peer?.destroy();window.speechSynthesis?.cancel()})
 </script></html>
