@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nara Live · Studi host virtual</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4ee;color:#212328;font:16px/1.55 system-ui}main{margin:4vh auto;padding:18px;max-width:490px}
+header,form,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{margin-bottom:22px;font-size:13px;letter-spacing:1px}
+h1{font-size:34px;line-height:1.12;letter-spacing:-1.3px}article{background:white;border-radius:22px;padding:24px;margin:20px 0}
+small{color:#62656c}strong{color:#be2946}a{color:#106c66}button,input{font:inherit;padding:12px 16px;border:0;border-radius:16px}button{cursor:pointer;background:#ce294b;color:white;font-weight:650}button:disabled{opacity:.5}input{min-width:0;flex:1}section>button{width:100%}
+figure{margin:12px 0;position:relative;background:#182338;border-radius:24px;overflow:hidden;color:white;aspect-ratio:1}
+canvas,video{width:100%;height:100%;object-fit:cover}figcaption,aside{position:absolute;left:14px;right:14px;background:#10162be6;padding:10px 14px;border-radius:14px;bottom:14px;font-size:15px}aside{bottom:auto;top:14px;width:fit-content;font-size:12px;font-weight:bold}
+#log{overflow:auto;max-height:110px;font-size:14px;margin:12px 0;overflow-wrap:anywhere}nav{margin:14px 0;font-size:14px}nav button{background:#214e50;padding:8px 12px}
+</style>
+<main><header><b>STUDI HOST VIRTUAL</b><span id="step">01 / 02</span></header>
+<section id="intro"><strong>Contoh nyata</strong><h1>Siapa yang memandu siaran belanja?</h1>
+<p>Host virtual AI adalah karakter digital yang menggunakan kecerdasan buatan untuk mempresentasikan produk dalam siaran langsung.</p>
+<article><small>JD.COM &nbsp; / &nbsp; TIONGKOK</small><h2>Richard Liu versi digital</h2>
+<p>JD.com pernah menampilkan versi digital pendirinya, Richard Liu, sebagai host siaran belanja. Sosok di layar menyerupai Liu dan memperkenalkan produk kepada penonton.</p>
+<a target="_blank" rel="noopener" href="https://jdcorporateblog.com/jd-com-debuts-ai-digital-representative-of-founder-richard-liu-during-livestream-drawing-20-million-views-in-under-one-hour/">Lihat foto dan liputan resmi JD.com ↗</a></article>
+<p>Selanjutnya, Anda dapat menonton Nara, host AI untuk studi ini. Produk yang ditampilkan fiktif. Pengalaman ini tidak dihitung sebagai riwayat menonton sebelum penelitian.</p>
+<small>Jika Anda bergabung, koneksi video langsung dapat memperlihatkan alamat IP Anda kepada penyiar. Chat terlihat oleh peserta lain. Hindari data pribadi.</small><p></p>
+<button id="next">Selanjutnya → Siaran langsung</button></section>
+<section hidden id="room"><b>Nara &nbsp; · &nbsp; Host AI</b>
+<figure><canvas width="640" height="640" hidden></canvas><video muted playsinline autoplay hidden></video><aside id="badge">MENUNGGU</aside><figcaption id="sub">Menyiapkan koneksi…</figcaption></figure>
+<b>Luma 500 &nbsp; · &nbsp; Rp129.000</b><br><small>Tumbler • Produk simulasi penelitian</small>
+<div id="log" aria-live="polite"></div>
+<form><input maxlength="120" placeholder="Tanyakan tentang produk…" required disabled><button disabled>Kirim</button></form>
+<nav><button id="sound">Aktifkan suara</button><a href="./">Lanjut ke kuesioner →</a></nav>
+<button hidden id="retry">Coba lagi</button><p id="info"></p><button hidden id="stop">Akhiri siaran</button>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module">
+const $=q=>document.querySelector(q), host=location.hash==='#studio', id=location.hash.slice(1), cv=$('canvas'), v=$('video'), ctx=cv.getContext('2d'), clients=new Map()
+let peer,stream,link,active=false,voice=host,talking=0,model,vectors,index=0,latest='',lastTime=0
+const facts=[
+['harga berapa biaya harganya brp','Harga Luma lima ratus adalah seratus dua puluh sembilan ribu rupiah.'],
+['kapasitas ukuran muat isi liter ml volume','Kapasitasnya lima ratus mililiter, setara dua gelas kecil.'],
+['bahan material terbuat besi stainless','Bagian dalamnya memakai baja tahan karat tipe tiga kosong empat.'],
+['warna pilihan varian tersedia','Ada dua pilihan warna, hijau sage dan krem.'],
+['cara cuci membersihkan perawatan','Cuci dengan spons lembut dan keringkan sebelum disimpan.'],
+['halo hai hi kenalan siapa','Halo, saya Nara, host virtual Anda. Mau tahu harga, bahan, atau pilihan warnanya?']]
+const queue=[]
+function draw(){
+ const n=performance.now()/1000,c=ctx
+ function oval(x,y,r,h,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,r,h,0,0,7);c.fill()}
+ function box(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+ c.fillStyle='#f0bda4';c.fillRect(0,0,640,640)
+ oval(310,310,270,270,'#ffe4bf');box(0,488,640,152,0,'#b66352')
+ c.save();c.translate(220+6*Math.sin(n),238+4*Math.sin(2*n));c.rotate(.04*Math.sin(n))
+ box(-125,-143,250,334,110,'#312338');box(-157,122,314,254,100,'#285f62')
+ box(-37,65,74,92,36,'#d78c70');oval(0,0,105,124,'#f4b28e')
+ c.save();c.rotate(-.37);oval(-58,-98,83,40,'#312338');c.restore()
+ c.save();c.rotate(.55);oval(20,-107,85,38,'#312338');c.restore()
+ for(const x of [-45,45]){oval(x,4,10,n%3.6<.13?1:14,'#292137');oval(x,-24,18,4,'#42263a');oval(x*1.4,37,20,9,'#ef917d')}
+ oval(0,61,23,performance.now()<talking?9+7*Math.sin(27*n):3,'#853446')
+ c.restore()
+ ctx.fillStyle='#fff';ctx.font='bold 26px system-ui';ctx.fillText('NARA',182,451)
+ box(408,203,148,297,32,'#416d64');box(419,213,104,277,24,'#7ca699');box(406,182,152,48,13,'#244541')
+ ctx.fillStyle='#fff';ctx.font='bold 22px system-ui';ctx.fillText('L U M A',441,351)
+}
+function speak(text){
+ if(!voice||!window.speechSynthesis)return
+ speechSynthesis.cancel()
+ const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';u.onerror=e=>{if(e.error==='language-unavailable')$('#sound').textContent='Suara ID tidak tersedia'}
+ speechSynthesis.speak(u)
+}
+function show(text){latest=text;$('#sub').textContent=text;talking=performance.now()+text.length*66;speak(text)}
+function chat(q){const l=$('#log'),d=document.createElement('div');d.textContent='Penonton · '+q;l.append(d);if(l.children.length>25)l.firstChild.remove();l.scrollTop=l.scrollHeight}
+function send(data){for(const con of clients.values())if(con.open)con.send(data)}
+function enqueue(q){
+ if(typeof q!=='string'||!q.trim()||q.length>120||queue.length>=8)return
+ queue.push(q);chat(q);send({q})
+}
+async function loadAI(){
+ try{
+ const {pipeline}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2')
+ model=await pipeline('feature-extraction','Xenova/paraphrase-multilingual-MiniLM-L12-v2',{dtype:'q8',device:'wasm'})
+ vectors=(await model(facts.map(f=>f[0]),{pooling:'mean',normalize:true})).tolist()
+ $('#info').textContent='Model multibahasa aktif'
+ }catch{$('#info').textContent='Model gagal dimuat • mode kata kunci'}
+}
+async function answer(q){
+ const words=q.toLowerCase().split(/[^a-z0-9]+/)
+ let i=facts.findIndex(f=>f[0].split(' ').some(k=>words.includes(k)))
+ if(i<0&&vectors)try{
+ const vec=(await model(q,{pooling:'mean',normalize:true})).data
+ const scores=vectors.map(row=>row.reduce((a,x,j)=>a+x*vec[j],0)),best=Math.max(...scores)
+ if(best>.52)i=scores.indexOf(best)
+ }catch{}
+ return facts[i]?.[1]||'Informasi itu belum tersedia. Saya bisa menjelaskan harga, kapasitas, bahan, warna atau cara mencucinya.'
+}
+async function run(){
+ if(!active)return
+ const text=queue.length?'Terima kasih sudah bertanya. '+await answer(queue.shift()):facts[(index++ +5)%6][1]
+ if(!active)return
+ show(text);send({text});setTimeout(run,Math.max(6500,text.length*80+1500))
+}
+function enable(){active=true;$('#badge').textContent='● LIVE';$('input').disabled=$('form button').disabled=false}
+function fail(msg){
+ active=false;$('#badge').textContent='OFFLINE';$('#sub').textContent=msg;$('#retry').hidden=false
+ $('input').disabled=$('form button').disabled=true;window.speechSynthesis?.cancel();peer?.destroy();v.srcObject=null
+}
+$('#retry').onclick=()=>location.reload()
+$('#sound').onclick=()=>{voice=!voice;$('#sound').textContent=voice?'Matikan suara':'Aktifkan suara';if(voice)speak(latest||'Suara aktif');else window.speechSynthesis?.cancel()}
+$('form').onsubmit=e=>{
+ e.preventDefault();const q=$('input').value.trim()
+ if(!q||!active||Date.now()-lastTime<2000)return
+ lastTime=Date.now();if(host)enqueue(q);else if(link?.open)link.send(q)
+ $('input').value=''
+}
+if(host){$('#intro').innerHTML='<h1>Studio Nara</h1><p>Gunakan Chrome desktop. Biarkan tab ini aktif selama siaran. Model AI akan diunduh ke laptop. Bagikan tautan penonton setelah siaran dimulai.</p><button id="next">Mulai siaran</button>'}
+$('#next').onclick=()=>{
+ $('#intro').hidden=true;$('#room').hidden=false;$('#step').textContent='02 / 02'
+ if(!host&&!/^[a-f0-9-]{36}$/i.test(id))return fail('Belum ada sesi. Gunakan tautan dari penyiar.')
+ if(!window.Peer)return fail('Komponen video gagal dimuat.')
+ peer=new Peer()
+ peer.on('error',e=>{if(!host||!active)fail('Siaran tidak tersedia. Periksa tautan dan koneksi Anda.')})
+ peer.on('disconnected',()=>{if(!peer.destroyed)fail('Koneksi server terputus.')})
+ if(host){
+ $('#sound').textContent='Matikan suara';cv.hidden=false;draw();setInterval(draw,50);stream=cv.captureStream(20)
+ $('#stop').hidden=false;$('#stop').onclick=()=>fail('Siaran selesai.')
+ peer.on('open',key=>{
+ enable();const a=document.createElement('a');a.href=location.href.split('#')[0]+'#'+key;a.textContent=a.href;a.style.overflowWrap='anywhere'
+ $('#room').prepend(a);$('#info').textContent='Memuat AI • mode kata kunci aktif';loadAI();run()
+ })
+ peer.on('connection',con=>{
+ let last=0
+ con.on('open',()=>{
+ clients.set(con.peer,con);const call=peer.call(con.peer,stream)
+ con.send({text:latest});con.on('close',()=>{clients.delete(con.peer);call?.close()})
+ })
+ con.on('data',q=>{if(Date.now()-last>2000){last=Date.now();enqueue(q)}})
+ })
+ }else{
+ v.hidden=false
+ peer.on('call',call=>{
+ if(call.peer!==id)return call.close()
+ call.on('stream',media=>{v.srcObject=media;v.onplaying=enable;v.play().catch(()=>fail('Izinkan pemutaran video.'))})
+ call.on('close',()=>{if(active)fail('Siaran berakhir.')});call.answer()
+ })
+ peer.on('open',()=>{
+ link=peer.connect(id,{reliable:true})
+ link.on('data',d=>{if(typeof d?.text==='string')show(d.text);if(typeof d?.q==='string')chat(d.q)})
+ link.on('close',()=>{if(!peer.destroyed)fail('Koneksi siaran ditutup.')})
+ })
+ setTimeout(()=>{if(!active&&!peer.destroyed)fail('Video belum tersambung. Coba jaringan lain.')},22000)
+ }
+}
+addEventListener('pagehide',()=>{peer?.destroy();window.speechSynthesis?.cancel()})
+</script></html>
